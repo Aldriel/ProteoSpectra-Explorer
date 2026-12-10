@@ -451,8 +451,8 @@ export const fr = {
       'Boîte à outils de protéomique : calcul des masses théoriques des peptides, lecture et ' +
       'annotation de spectres MS/MS, digestion in silico de protéines UniProt et consultation ' +
       'des projets PRIDE.',
-    author: (name: string) => `Développé par ${name}, consultant en bio-informatique`,
-    website: 'https://www.maximeethier.com',
+    author: (name: string) => `Développé par ${name}`,
+    website: 'https://metabolix.ca',
     sources:
       'Sources des données : UniProtKB (UniProt Consortium), PRIDE Archive et API PROXI ' +
       '(EMBL-EBI).',

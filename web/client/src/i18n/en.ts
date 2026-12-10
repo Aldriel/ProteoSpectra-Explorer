@@ -415,8 +415,8 @@ export const en: Messages = {
     description:
       'Proteomics toolkit: theoretical peptide masses, reading and annotation of MS/MS spectra, ' +
       'in silico digestion of UniProt proteins and browsing of PRIDE projects.',
-    author: (name) => `Developed by ${name}, bioinformatics consultant`,
-    website: 'https://www.maximeethier.com/en',
+    author: (name: string) => `Developed by ${name}`,
+    website: 'https://metabolix.ca',
     sources:
       'Data sources: UniProtKB (UniProt Consortium), PRIDE Archive and PROXI API (EMBL-EBI).',
     references: 'Residue masses: Unimod and ExPASy. Peptide notation: ProForma 2.0 (HUPO-PSI).',

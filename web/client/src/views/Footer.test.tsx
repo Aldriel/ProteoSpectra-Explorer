@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Maxime Ethier - Consultant en Bioinformatique/Biocomputing Consultant
+ * Copyright 2026 Metabolix - Consultant en Bioinformatique/Biocomputing Consultant
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,25 +23,24 @@ afterEach(() => {
 });
 
 describe('Footer', () => {
-  it('signs in French with the website, the contact, the licence and Ko-fi', () => {
+  it('signs in French with the website, the contact and the licence', () => {
     render(<Footer />);
 
-    const website = screen.getByRole('link', { name: /Maxime Ethier/ });
-    expect(website.getAttribute('href')).toBe('https://www.maximeethier.com');
+    const website = screen.getByRole('link', { name: /Metabolix/ });
+    expect(website.getAttribute('href')).toBe('https://metabolix.ca');
     expect(
-      screen.getByRole('link', { name: 'contact@maximeethier.com' }).getAttribute('href'),
-    ).toBe('mailto:contact@maximeethier.com');
+      screen.getByRole('link', { name: 'support@metabolix.ca' }).getAttribute('href'),
+    ).toBe('mailto:support@metabolix.ca');
     expect(screen.getByRole('link', { name: 'Licence Apache 2.0' }).getAttribute('href')).toBe(
       '/LICENSE.txt',
     );
-    expect(screen.getByRole('link', { name: 'Soutenez-moi sur Ko-fi' })).toBeTruthy();
   });
 
   it('signs in English with the English website and licence name', () => {
     render(<Footer language="en" />);
 
-    const website = screen.getByRole('link', { name: /Biocomputing Consultant/ });
-    expect(website.getAttribute('href')).toBe('https://www.maximeethier.com/en');
+    const website = screen.getByRole('link', { name: /Metabolix/ });
+    expect(website.getAttribute('href')).toBe('https://metabolix.ca');
     expect(screen.getByRole('link', { name: 'Apache License 2.0' })).toBeTruthy();
   });
 });

@@ -26,7 +26,7 @@ import java.util.function.Consumer;
 
 /**
  * Controller of the footer of the main window: opens the author's website (in the current
- * language), writes an e-mail to the author, opens the licence and the Ko-fi support page.
+ * language), writes an e-mail to the author, opens the licence.
  */
 public final class FooterController {
 
@@ -60,12 +60,6 @@ public final class FooterController {
     private void onWriteEmail() {
         openUrl.accept("mailto:" + AppInfo.CONTACT_EMAIL);
     }
-
-    @FXML
-    private void onSupport() {
-        openUrl.accept(AppInfo.KOFI_URL);
-    }
-
     @FXML
     private void onReadLicense() {
         openUrl.accept(AppInfo.LICENSE_URL);
