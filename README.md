@@ -137,14 +137,14 @@ mvn verify                       # Checkstyle, tests JUnit 5 et couverture JaCoC
 cd web/client; npm run check     # types, ESLint, Prettier, tests Vitest et couverture
 ```
 
-538 tests au total :
+559 tests au total :
 
 | Module | Tests | Contenu |
 |---|---|---|
 | `core` | 360 | Masses, modifications, leurres, spectres théoriques et similarité, parseurs, clients HTTP, digestion |
-| `desktop` | 99 | Modèle, fenêtre JavaFX sans écran, contrôleurs, aide, i18n, dialogues, outils de captures et d'icônes |
+| `desktop` | 110 | Modèle, fenêtre JavaFX sans écran, contrôleurs, aide, i18n, dialogues, outils de captures et d'icônes |
 | `web/server` | 29 | Tests d'intégration de l'API REST, téléchargements PRIDE |
-| `web/client` | 50 | Application React, vues, modèle, accès à l'API, zoom, règles PRIDE, préférences, messages FR/EN, guide d'aide, pied de page |
+| `web/client` | 60 | Application React, vues, modèle, accès à l'API, zoom, règles PRIDE, préférences, messages FR/EN, guide d'aide, pied de page |
 
 Les masses théoriques sont validées par :
 

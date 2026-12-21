@@ -234,11 +234,18 @@ class ScreenshotGeneratorCoverageTest {
                         assertTrue(union.invoke(null, scene, new String[] {"#missing"}) == null);
                         Rectangle hidden = new Rectangle(10, 10);
                         hidden.setVisible(false);
-                        StackPane root = new StackPane(hidden);
+                        Rectangle flat = new Rectangle(0, 0);
+                        flat.setId("flat");
+                        StackPane root = new StackPane(hidden, flat);
                         Stage extra = new Stage();
                         extra.setScene(new Scene(root, 40, 40));
                         extra.show();
+                        extra.getScene().getRoot().applyCss();
+                        extra.getScene().getRoot().layout();
                         assertTrue(!(boolean) visible.invoke(null, hidden));
+                        Rectangle orphan = new Rectangle(8, 8);
+                        assertTrue(!(boolean) visible.invoke(null, orphan));
+                        union.invoke(null, extra.getScene(), new String[] {"#flat"});
                         extra.close();
                     } catch (ReflectiveOperationException e) {
                         throw new IllegalStateException(e);

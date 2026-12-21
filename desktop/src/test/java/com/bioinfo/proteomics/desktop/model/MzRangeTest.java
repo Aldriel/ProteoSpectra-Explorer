@@ -90,5 +90,7 @@ class MzRangeTest {
         assertFalse(range.contains(200.1));
         assertThrows(IllegalArgumentException.class, () -> new MzRange(5, 5));
         assertThrows(IllegalArgumentException.class, () -> new MzRange(0, Double.NaN));
+        assertThrows(
+                IllegalArgumentException.class, () -> new MzRange(Double.POSITIVE_INFINITY, 2));
     }
 }
