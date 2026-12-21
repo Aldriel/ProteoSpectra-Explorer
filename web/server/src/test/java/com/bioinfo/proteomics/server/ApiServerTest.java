@@ -41,6 +41,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.reflect.Constructor;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -217,7 +218,7 @@ class ApiServerTest {
     @Test
     void peptideEndpoint() throws Exception {
         HttpResponse<String> r =
-                get("/api/peptide?sequence=PEPM%5BOxidation%5DTIDE&maxCharge=2&ions=b,y,a");
+                get("/api/peptide?sequence=PEPM%5BOxidation%5DTIDE&maxCharge=2&ions=b,,y,a");
         assertEquals(200, r.statusCode(), r.body());
         JsonNode body = json(r);
         assertEquals("PEPM[Oxidation]TIDE", body.path("proForma").asText());
@@ -268,6 +269,10 @@ class ApiServerTest {
         assertEquals(2, result.path("annotations").size());
         assertEquals("y1", result.path("annotations").get(0).path("label").asText());
         assertTrue(result.path("ionCoverage").asDouble() > 0);
+
+        HttpResponse<String> defaults =
+                post("/api/spectra/annotate", "{\"spectrum\": " + spectrum + "}");
+        assertEquals(200, defaults.statusCode(), defaults.body());
     }
 
     @Test
@@ -320,6 +325,11 @@ class ApiServerTest {
         assertEquals(400, post("/api/spectra/theoretical", "null").statusCode());
         String single = "{\"first\": " + observed + "}";
         assertEquals(400, post("/api/spectra/compare", single).statusCode());
+        assertEquals(
+                400,
+                post("/api/spectra/compare", "{\"second\": " + observed + "}").statusCode());
+        String defaults = "{\"first\": " + observed + ", \"second\": " + reference + "}";
+        assertEquals(200, post("/api/spectra/compare", defaults).statusCode());
     }
 
     @Test
@@ -328,6 +338,7 @@ class ApiServerTest {
         assertEquals(
                 400, post("/api/spectra/parse?mode=strict", "{\"peaks\": [[0, 1]]}").statusCode());
         assertEquals(400, post("/api/spectra/annotate", "{}").statusCode());
+        assertEquals(400, post("/api/spectra/annotate", "").statusCode());
         assertEquals(400, post("/api/spectra/annotate", "not json").statusCode());
         assertEquals(404, post("/api/spectra/unknown", "{}").statusCode());
         assertEquals(405, get("/api/spectra/parse").statusCode());
@@ -348,6 +359,7 @@ class ApiServerTest {
         assertEquals(502, get("/api/uniprot/Q88888").statusCode());
         assertEquals(400, get("/api/uniprot/not-an-accession").statusCode());
         assertEquals(404, get("/api/uniprot/").statusCode());
+        assertEquals(404, get("/api/uniprot/P12345/extra").statusCode());
         assertEquals(400, get("/api/uniprot/P12345?protease=pepsin").statusCode());
     }
 
@@ -376,6 +388,8 @@ class ApiServerTest {
         assertEquals("hemoglobin", page.path("query").asText());
         assertEquals("PXD000001", page.path("projects").get(0).path("accession").asText());
         assertTrue(page.path("lastPage").asBoolean());
+        JsonNode fullPage = json(get("/api/pride/projects?q=hemoglobin&pageSize=1"));
+        assertFalse(fullPage.path("lastPage").asBoolean());
 
         HttpResponse<String> files = get("/api/pride/projects/PXD000001/files");
         assertEquals(200, files.statusCode(), files.body());
@@ -413,10 +427,64 @@ class ApiServerTest {
             assertTrue(System.nanoTime() < deadline, "download not finished in time");
             Thread.sleep(20);
         }
+        assertEquals(409, get("/api/pride/downloads/" + id + "/file").statusCode());
         HttpResponse<String> spectra = get("/api/pride/downloads/" + id + "/spectra");
         assertEquals(200, spectra.statusCode(), spectra.body());
         assertEquals(1, json(spectra).path("spectra").size());
         assertEquals(404, get("/api/pride/downloads/" + id + "/spectra").statusCode());
+    }
+
+    @Test
+    void prideSaveThenDownloadFile() throws Exception {
+        HttpResponse<String> started =
+                post(
+                        "/api/pride/downloads?accession=PXD000001&name=run.raw&save=true&size=42",
+                        "");
+        assertEquals(200, started.statusCode(), started.body());
+        String id = json(started).path("id").asText();
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        while (!json(get("/api/pride/downloads/" + id)).path("state").asText().equals("DONE")) {
+            assertTrue(System.nanoTime() < deadline, "download not finished in time");
+            Thread.sleep(20);
+        }
+        assertEquals(409, get("/api/pride/downloads/" + id + "/spectra").statusCode());
+        HttpResponse<byte[]> file =
+                HTTP.send(
+                        HttpRequest.newBuilder(uri("/api/pride/downloads/" + id + "/file")).build(),
+                        HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200, file.statusCode());
+        assertTrue(
+                file.headers().firstValue("Content-Disposition").orElse("").contains("run.raw"));
+        assertEquals(MGF, new String(file.body(), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void prideDownloadCanBeCancelledAfterItFinishes() throws Exception {
+        HttpResponse<String> started =
+                post("/api/pride/downloads?accession=PXD000001&name=run.mgf", "");
+        assertEquals(200, started.statusCode(), started.body());
+        String id = json(started).path("id").asText();
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        while (!json(get("/api/pride/downloads/" + id)).path("state").asText().equals("DONE")) {
+            assertTrue(System.nanoTime() < deadline, "download not finished in time");
+            Thread.sleep(20);
+        }
+        HttpResponse<String> cancelled = send("DELETE", "/api/pride/downloads/" + id);
+        assertEquals(200, cancelled.statusCode(), cancelled.body());
+        assertEquals(404, get("/api/pride/downloads/" + id).statusCode());
+    }
+
+    @Test
+    void defaultDownloadsFolderCanCreateAServer() throws Exception {
+        HttpServer extra =
+                ApiServer.create(
+                        "127.0.0.1",
+                        0,
+                        new ProteomicsService(
+                                new UniProtClient(uri -> UNIPROT),
+                                new PrideClient(ApiServerTest::pride)));
+        extra.start();
+        extra.stop(0);
     }
 
     @Test
@@ -456,7 +524,7 @@ class ApiServerTest {
     }
 
     @Test
-    void uploadsAndBodiesHaveASizeLimit() throws IOException {
+    void uploadsAndBodiesHaveASizeLimit() throws Exception {
         byte[] large = new byte[JsonHandler.MAX_BODY_BYTES + 1];
         JsonHandler.Request request =
                 new JsonHandler.Request("POST", "", Map.of(), new ByteArrayInputStream(large));
@@ -469,6 +537,8 @@ class ApiServerTest {
         assertEquals(0, upload.read());
         assertEquals(10, upload.read(new byte[10], 0, 10));
         assertFalse(upload.markSupported());
+        assertUploadLimit(1);
+        assertUploadLimit(0);
 
         JsonHandler.Request empty =
                 new JsonHandler.Request(
@@ -483,5 +553,25 @@ class ApiServerTest {
         assertEquals("a b", JsonHandler.parseQuery("x=a+b&x=ignored&flag&&").get("x"));
         assertEquals("", JsonHandler.parseQuery("flag").get("flag"));
         assertTrue(JsonHandler.parseQuery(null).isEmpty());
+        assertTrue(JsonHandler.parseQuery("").isEmpty());
+    }
+
+    private static void assertUploadLimit(long limit) throws Exception {
+        Constructor<?> ctor =
+                Class.forName("com.bioinfo.proteomics.server.JsonHandler$LimitedInputStream")
+                        .getDeclaredConstructor(InputStream.class, long.class);
+        ctor.setAccessible(true);
+        InputStream limited =
+                (InputStream)
+                        ctor.newInstance(new ByteArrayInputStream(new byte[] {1, 2, 3}), limit);
+        assertThrows(
+                JsonHandler.BodyTooLargeException.class,
+                () -> {
+                    if (limit == 0) {
+                        limited.read();
+                    } else {
+                        limited.read(new byte[3]);
+                    }
+                });
     }
 }

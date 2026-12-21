@@ -28,9 +28,9 @@ describe('Footer', () => {
 
     const website = screen.getByRole('link', { name: /Metabolix/ });
     expect(website.getAttribute('href')).toBe('https://metabolix.ca');
-    expect(
-      screen.getByRole('link', { name: 'support@metabolix.ca' }).getAttribute('href'),
-    ).toBe('mailto:support@metabolix.ca');
+    expect(screen.getByRole('link', { name: 'support@metabolix.ca' }).getAttribute('href')).toBe(
+      'mailto:support@metabolix.ca',
+    );
     expect(screen.getByRole('link', { name: 'Licence Apache 2.0' }).getAttribute('href')).toBe(
       '/LICENSE.txt',
     );
