@@ -13,6 +13,19 @@
     <artifactId>pride-desktop</artifactId>
     <name>PRIDE Desktop (JavaFX view)</name>
 
+    <properties>
+        <!--
+          Headless JavaFX for the tests of the views (no screen needed). The virtual screen must
+          contain every window: rendering a window that extends past it fails and blocks the
+          JavaFX thread.
+        -->
+        <headless.javafx>
+            -Dglass.platform=Monocle -Dmonocle.platform=Headless
+            -Dheadless.geometry=1920x1200-32 -Dprism.order=sw -Dprism.text=t2k
+            -Djava.awt.headless=true
+        </headless.javafx>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.bioinfo.proteomics</groupId>
@@ -32,6 +45,12 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testfx</groupId>
+            <artifactId>openjfx-monocle</artifactId>
+            <version>${monocle.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -62,6 +81,64 @@
                 <configuration>
                     <propertiesEncoding>UTF-8</propertiesEncoding>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>@{argLine} ${headless.javafx}</argLine>
+                    <systemPropertyVariables>
+                        <pride.samples.dir>
+                            ${maven.multiModuleProjectDirectory}/samples
+                        </pride.samples.dir>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <configuration>
+                    <!-- Only the classpath launcher, which does not extend Application. -->
+                    <excludes>
+                        <exclude>com/bioinfo/proteomics/desktop/DesktopLauncher*</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.openjfx</groupId>

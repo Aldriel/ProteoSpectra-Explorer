@@ -135,6 +135,7 @@ class SettingsAndSamplesTest {
                 SampleFiles.directory(null, "", dir.resolve("project")));
         assertTrue(SampleFiles.directory(dir.resolve("nope").toString(), null, dir).isEmpty());
         assertTrue(SampleFiles.directory(null, null, dir.getRoot()).isEmpty());
+        SampleFiles.directory(null, dir.getRoot().toString(), dir);
     }
 
     @Test

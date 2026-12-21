@@ -36,6 +36,7 @@
         <junit.version>5.10.3</junit.version>
         <javafx.version>21.0.5</javafx.version>
         <jacoco.version>0.8.12</jacoco.version>
+        <monocle.version>21.0.2</monocle.version>
         <checkstyle.dir>${maven.multiModuleProjectDirectory}/config/checkstyle</checkstyle.dir>
     </properties>
 

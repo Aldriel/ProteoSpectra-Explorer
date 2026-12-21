@@ -119,6 +119,7 @@ class MessagesTest {
     @Test
     void unknownKeysAndLanguages() {
         assertEquals("!nope!", en.get("nope"));
+        assertEquals(null, en.pattern("nope"));
         assertFalse(en.has(null));
         assertEquals(Locale.ENGLISH, Messages.forLocale(Locale.JAPANESE).locale());
         assertEquals(Locale.ENGLISH, Messages.supportedLocale(null));

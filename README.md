@@ -134,17 +134,17 @@ En développement, Vite redirige les appels `/api` vers le serveur REST.
 
 ```powershell
 mvn verify                       # Checkstyle, tests JUnit 5 et couverture JaCoCo
-cd web/client; npm run check     # types, ESLint, Prettier et tests Vitest
+cd web/client; npm run check     # types, ESLint, Prettier, tests Vitest et couverture
 ```
 
-495 tests au total :
+559 tests au total :
 
 | Module | Tests | Contenu |
 |---|---|---|
-| `core` | 348 | Masses, modifications, leurres, spectres théoriques et similarité, parseurs, clients HTTP, digestion |
-| `desktop` | 83 | Modèle, messages FR/EN, guide d'aide, préférences, fichiers d'échantillon |
-| `web/server` | 26 | Tests d'intégration de l'API REST, téléchargements PRIDE |
-| `web/client` | 38 | Modèle (dernier appel gagnant, référence, téléchargements), accès à l'API, zoom, règles PRIDE, préférences, messages FR/EN, guide d'aide, pied de page |
+| `core` | 360 | Masses, modifications, leurres, spectres théoriques et similarité, parseurs, clients HTTP, digestion |
+| `desktop` | 110 | Modèle, fenêtre JavaFX sans écran, contrôleurs, aide, i18n, dialogues, outils de captures et d'icônes |
+| `web/server` | 29 | Tests d'intégration de l'API REST, téléchargements PRIDE |
+| `web/client` | 60 | Application React, vues, modèle, accès à l'API, zoom, règles PRIDE, préférences, messages FR/EN, guide d'aide, pied de page |
 
 Les masses théoriques sont validées par :
 
@@ -155,8 +155,15 @@ Les masses théoriques sont validées par :
 - un vrai spectre PRIDE.
 
 JaCoCo fait échouer le build si la couverture de `core` passe sous **95 % des lignes** et
-**90 % des branches**, ou sous **98 % des lignes** pour le package `mass`. Le rapport est dans
-`core/target/site/jacoco/index.html`.
+**90 % des branches**, ou sous **98 % des lignes** pour le package `mass`. Le desktop et le
+serveur doivent rester au-dessus de **90 % des lignes**. Seul `DesktopLauncher` est exclu du
+rapport desktop : c’est le lanceur classpath, comme dans les autres applications JavaFX.
+Les rapports sont dans `core/target/site/jacoco/index.html`,
+`desktop/target/site/jacoco/index.html` et `web/server/target/site/jacoco/index.html`.
+
+Le client web mesure la couverture avec Vitest (`npm run test:coverage`). Le seuil est
+**90 % des lignes** sur `src/`, hors `main.tsx`, `vite-env.d.ts` et les fichiers de test.
+Le rapport est dans `web/client/coverage/index.html`.
 
 ## API REST
 
